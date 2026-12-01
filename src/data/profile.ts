@@ -27,6 +27,7 @@ export const profileData = {
   whatsappUrl: "https://wa.me/5491168465477?text=Hola%20Mat%C3%ADas%2C%20vi%20tu%20portafolio%20y%20quiero%20hablar%20de%20un%20proyecto",
   githubUrl: "https://github.com/matiasvagli",
   linkedinUrl: "https://www.linkedin.com/in/matias-vagliviello-07403736b",
+  instagramUrl: "https://www.instagram.com/vaglimatias/",
   avatar: "/personal/matias-vagliviello.webp",
   manifesto: [
     "Tengo 42 años, calle de negocio real y estoy 100% vigente en la ingeniería de software actual.",

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Github, Linkedin, Mail } from "lucide-react";
+import { Github, Instagram, Linkedin, Mail } from "lucide-react";
 import { profileData } from "@/data/profile";
 
 export default function Footer() {
@@ -22,6 +22,7 @@ export default function Footer() {
         <div className="commercial-social">
           <a href={profileData.githubUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Github size={17} aria-hidden="true" /></a>
           <a href={profileData.linkedinUrl} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin size={17} aria-hidden="true" /></a>
+          <a href={profileData.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={17} aria-hidden="true" /></a>
           <a href={`mailto:${profileData.email}`} aria-label="Email"><Mail size={17} aria-hidden="true" /></a>
         </div>
       </div>
