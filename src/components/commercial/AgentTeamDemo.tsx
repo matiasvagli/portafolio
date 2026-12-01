@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { Activity, ArrowDownRight, ArrowRight, Bell, Check, Circle, FileCheck2, LockKeyhole, Play, RotateCcw, ShieldCheck, Workflow } from "lucide-react";
 import { agentTeam, waveLabels } from "@/data/agent-team";
+import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 
 type Agent = (typeof agentTeam)[number];
 
@@ -10,11 +12,38 @@ export default function AgentTeamDemo() {
   const [phase, setPhase] = useState(-1);
   const [selected, setSelected] = useState<Agent>(agentTeam[0]);
   const [approved, setApproved] = useState<string[]>([]);
+  const consoleRef = useRef<HTMLDivElement>(null);
+  const hasAutoStarted = useRef(false);
+  const userPickedAgent = useRef(false);
+  const reducedMotion = usePrefersReducedMotion();
   const finished = phase >= waveLabels.length;
   const running = phase >= 0 && !finished;
 
   useEffect(() => {
+    const element = consoleRef.current;
+    if (!element || reducedMotion || hasAutoStarted.current) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !hasAutoStarted.current) {
+          hasAutoStarted.current = true;
+          setPhase(0);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
+  useEffect(() => {
     if (!running) return;
+    if (!userPickedAgent.current) {
+      const waveAgent = agentTeam.find(agent => agent.wave === phase);
+      if (waveAgent) setSelected(waveAgent);
+    }
     const timer = window.setTimeout(() => setPhase(phase + 1), 1350);
     return () => window.clearTimeout(timer);
   }, [phase, running]);
@@ -29,12 +58,15 @@ export default function AgentTeamDemo() {
   const status = finished ? "Simulación finalizada" : running ? waveLabels[phase] : "Lista para iniciar";
 
   function reset(nextPhase: number) {
+    hasAutoStarted.current = true;
+    userPickedAgent.current = false;
     setPhase(nextPhase);
     setApproved([]);
+    if (nextPhase <= 0) setSelected(agentTeam[0]);
   }
 
   return (
-    <div className="team-console">
+    <div ref={consoleRef} className="team-console">
       <div className="team-browser">
         <span className="device-controls" aria-hidden="true"><i /><i /><i /></span>
         <span className="team-address"><LockKeyhole size={13} aria-hidden="true" /> operaciones.demo / equipo</span>
@@ -49,7 +81,7 @@ export default function AgentTeamDemo() {
           <button type="button" className="team-reset" aria-disabled={phase < 0} onClick={() => { if (phase >= 0) reset(-1); }} aria-label="Reiniciar simulación"><RotateCcw size={18} aria-hidden="true" /></button>
         </div>
       </div>
-      <div className="team-progress" role="status"><Activity size={15} aria-hidden="true" />{status}</div>
+      <div className="team-progress" role="status" data-running={running || undefined}><Activity size={15} aria-hidden="true" />{status}</div>
       <dl className="team-metrics">
         <div><Check size={16} aria-hidden="true" /><dt>Tareas completas</dt><dd>{done.length}<small> / {agentTeam.length}</small></dd></div>
         <div><FileCheck2 size={16} aria-hidden="true" /><dt>Documentos procesados</dt><dd>{documents}</dd></div>
@@ -59,7 +91,7 @@ export default function AgentTeamDemo() {
       <div className="team-workspace">
         <div className="team-roster" role="group" aria-label="Seleccioná un agente">
           {agentTeam.map(agent => (
-            <button key={agent.id} type="button" aria-pressed={agent.id === selected.id} aria-controls="team-inspector" onClick={() => setSelected(agent)}>
+            <button key={agent.id} type="button" aria-pressed={agent.id === selected.id} aria-controls="team-inspector" onClick={() => { userPickedAgent.current = true; setSelected(agent); }}>
               <span className="team-avatar" data-tone={agent.tone}><agent.Icon size={16} aria-hidden="true" /></span>
               <span><strong>{agent.name}</strong><small>{agent.wave < phase ? "Completo" : agent.wave === phase ? "En curso" : "En espera"}</small></span>
               {agent.wave < phase ? <Check className="team-task-tick" size={15} aria-hidden="true" /> : <Circle className="team-task-dot" data-running={agent.wave === phase} size={9} aria-hidden="true" />}
@@ -83,7 +115,16 @@ export default function AgentTeamDemo() {
           <div className="team-activity">
             <h4>Actividad reciente</h4>
             {done.length ? <ol>
-              {done.slice(-3).reverse().map(agent => <li key={agent.id}><Check size={14} aria-hidden="true" /><span>{agent.name} compartió su resultado con {agent.to}.</span></li>)}
+              {done.slice(-3).reverse().map(agent => (
+                <motion.li
+                  key={agent.id}
+                  initial={reducedMotion ? false : { opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.24 }}
+                >
+                  <Check size={14} aria-hidden="true" /><span>{agent.name} compartió su resultado con {agent.to}.</span>
+                </motion.li>
+              ))}
             </ol> : <p>Iniciá la simulación para ver qué comparte cada agente y cómo avanza el trabajo.</p>}
           </div>
           <div className="team-activity team-approvals">
@@ -92,12 +133,18 @@ export default function AgentTeamDemo() {
             {approvalActions.map(agent => {
               const isApproved = approved.includes(agent.id);
               return (
-                <div className="team-approval-row" key={agent.id}>
+                <motion.div
+                  className="team-approval-row"
+                  key={agent.id}
+                  initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
                   <span>{agent.approval}</span>
                   <button type="button" aria-disabled={isApproved} aria-label={`${isApproved ? "Aprobado en demo" : "Aprobar en demo"}: ${agent.approval.toLowerCase()}`} onClick={() => {
                     setApproved(current => current.includes(agent.id) ? current : [...current, agent.id]);
                   }}>{isApproved ? "Aprobado en demo" : "Aprobar en demo"}</button>
-                </div>
+                </motion.div>
               );
             })}
           </div>

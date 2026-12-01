@@ -30,6 +30,7 @@
 .solution-panel:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .solution-copy h3 { font-size: clamp(1.42rem, 3vw, 2.15rem); font-weight: 800; line-height: 1.12; letter-spacing: -.05em; text-wrap: pretty; }
 .solution-description { max-width: 72ch; margin-top: .65rem; color: var(--muted); font-size: .89rem; line-height: 1.65; }
+.solution-cta-group { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; justify-self: start; }
 .solution-cta { justify-self: start; }
 
 .orientation-contact {
@@ -82,7 +83,7 @@
 @media (min-width: 1150px) {
   .solution-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.55rem; }
   .solution-demo { grid-column: 1 / -1; }
-  .solution-cta { align-self: center; }
+  .solution-cta-group { align-self: center; justify-self: end; }
 }
 
 @media (min-width: 1360px) {

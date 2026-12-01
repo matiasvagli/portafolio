@@ -2,8 +2,9 @@
 
 import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Bot, ChevronDown, CircleHelp, Globe, Lightbulb, PanelsTopLeft, ReceiptText, Rocket, SlidersHorizontal, Workflow } from "lucide-react";
+import { ArrowRight, Bot, ChevronDown, CircleHelp, Globe, Lightbulb, MessageCircle, PanelsTopLeft, ReceiptText, Rocket, SlidersHorizontal, Workflow } from "lucide-react";
 import { visitorPaths } from "@/data/visitor-paths";
+import { whatsappDraft } from "@/lib/whatsapp";
 import DevicePreview from "./DevicePreview";
 import IdeaValidation from "./IdeaValidation";
 import OrientationContact from "./OrientationContact";
@@ -101,9 +102,19 @@ export default function SolutionsSection() {
                       <p className="solution-description">{detail}</p>
                     </div>
                     {id !== "orientacion" && (
-                      <Link className="commercial-button commercial-button--outline solution-cta" href={{ pathname: "/contacto", query: { asunto: topic } }}>
-                        {"contactLabel" in preview ? preview.contactLabel : "Hablemos de esto"} <ArrowRight size={17} aria-hidden="true" />
-                      </Link>
+                      <div className="solution-cta-group">
+                        <a
+                          className="commercial-button solution-cta"
+                          href={whatsappDraft(`Hola Matías, estuve viendo "${label}" en tu web y me gustaría consultarte por mi proyecto.`)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle size={17} aria-hidden="true" /> Consultar por WhatsApp
+                        </a>
+                        <Link className="commercial-button commercial-button--outline solution-cta" href={{ pathname: "/contacto", query: { asunto: topic } }}>
+                          {"contactLabel" in preview ? preview.contactLabel : "Hablemos de esto"} <ArrowRight size={17} aria-hidden="true" />
+                        </Link>
+                      </div>
                     )}
                     {id === "orientacion" ? <OrientationContact topic={topic} /> : id === "idea" ? <IdeaValidation /> : "Demo" in preview && (
                       <div className="solution-demo">

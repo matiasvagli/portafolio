@@ -40,6 +40,7 @@
   padding: .35rem clamp(.75rem, 2vw, 1.2rem); background: #e5edff; color: #223c92; font-size: .74rem; font-weight: 800;
 }
 .team-progress svg { flex: none; }
+.team-progress[data-running="true"] svg { animation: team-pulse 1.2s ease-in-out infinite; }
 .team-metrics {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px; background: #d8e1f5; border-block: 1px solid #d8e1f5;
@@ -73,7 +74,18 @@
 .team-roster small { margin-top: .2rem; color: #4d5b7b; font-size: .64rem; }
 .team-task-tick { color: #255e3b; }
 .team-task-dot { color: #697ba7; }
-.team-task-dot[data-running="true"] { fill: var(--blue); color: var(--blue); box-shadow: 0 0 0 3px #becfff; border-radius: 50%; }
+.team-task-dot[data-running="true"] {
+  fill: var(--blue); color: var(--blue); box-shadow: 0 0 0 3px #becfff; border-radius: 50%;
+  animation: team-pulse 1.1s ease-in-out infinite;
+}
+@keyframes team-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .55; transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-progress[data-running="true"] svg,
+  .team-task-dot[data-running="true"] { animation: none; }
+}
 .team-main { display: grid; align-content: start; min-width: 0; gap: 1px; background: #d8e1f5; }
 .team-inspector, .team-activity { background: #fff; padding: clamp(.72rem, 2vw, 1.2rem); }
 .team-inspector-head { display: flex; align-items: flex-start; gap: .6rem; }

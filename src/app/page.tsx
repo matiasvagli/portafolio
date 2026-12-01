@@ -4,6 +4,8 @@ import AgentTeamSection from "@/components/commercial/AgentTeamSection";
 import CommercialHero from "@/components/commercial/CommercialHero";
 import ContactCallout from "@/components/commercial/ContactCallout";
 import LiveWork from "@/components/commercial/LiveWork";
+import MotionReveal from "@/components/commercial/MotionReveal";
+import QuickDiagnostic from "@/components/commercial/QuickDiagnostic";
 import ServiceAreas from "@/components/commercial/ServiceAreas";
 import SolutionsSection from "@/components/commercial/SolutionsSection";
 
@@ -18,12 +20,25 @@ export default function HomePage() {
       <CommercialHero />
       <div id="soluciones" tabIndex={-1}>
         <SolutionsSection />
-        <ServiceAreas />
+        <MotionReveal>
+          <ServiceAreas />
+        </MotionReveal>
       </div>
-      <AgentTeamSection />
-      <BusinessFlow />
-      <LiveWork />
-      <ContactCallout />
+      <MotionReveal>
+        <AgentTeamSection />
+      </MotionReveal>
+      <MotionReveal>
+        <BusinessFlow />
+      </MotionReveal>
+      <MotionReveal>
+        <LiveWork />
+      </MotionReveal>
+      <MotionReveal>
+        <QuickDiagnostic />
+      </MotionReveal>
+      <MotionReveal>
+        <ContactCallout />
+      </MotionReveal>
     </div>
   );
 }

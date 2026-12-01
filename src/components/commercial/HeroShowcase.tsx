@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { AppWindow, ArrowUpRight, ChevronLeft, ChevronRight, Globe2, PanelsTopLeft, Pause, Play, Sparkles, Workflow } from "lucide-react";
+import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 import DevicePreview from "./DevicePreview";
 
 const previews = [
@@ -41,48 +43,49 @@ const rotationDelay = 6000;
 export default function HeroShowcase() {
   const [selected, setSelected] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const showcaseRef = useRef<HTMLDivElement>(null);
   const project = previews[selected];
   const RotationIcon = isPlaying ? Pause : Play;
+  const activeAutoplay = isPlaying && !isHovered && !reducedMotion;
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => setIsPlaying(!reducedMotion.matches);
-    updatePreference();
-    reducedMotion.addEventListener("change", updatePreference);
-    return () => reducedMotion.removeEventListener("change", updatePreference);
-  }, []);
+    setIsPlaying(!reducedMotion);
+  }, [reducedMotion]);
 
   useEffect(() => {
     const showcase = showcaseRef.current;
-    if (!showcase || !isPlaying) return;
+    if (!showcase || !activeAutoplay) return;
 
-    const mobile = window.matchMedia("(width < 768px)");
     let inView = false;
     let timer: number | undefined;
 
     function updateRotation() {
       window.clearInterval(timer);
-      if (mobile.matches && inView && !document.hidden) {
+      if (inView && !document.hidden) {
         timer = window.setInterval(() => setSelected((index) => (index + 1) % previews.length), rotationDelay);
       }
     }
 
     const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.intersectionRatio >= 0.5;
+      inView = entry.intersectionRatio >= 0.45;
       updateRotation();
-    }, { threshold: 0.5 });
+    }, { threshold: 0.45 });
     observer.observe(showcase);
-    mobile.addEventListener("change", updateRotation);
     document.addEventListener("visibilitychange", updateRotation);
 
     return () => {
       window.clearInterval(timer);
       observer.disconnect();
-      mobile.removeEventListener("change", updateRotation);
       document.removeEventListener("visibilitychange", updateRotation);
     };
-  }, [isPlaying]);
+  }, [activeAutoplay]);
+
+  function selectPreview(index: number) {
+    setIsPlaying(false);
+    setSelected(index);
+  }
 
   function movePreview(step: number) {
     setIsPlaying(false);
@@ -90,14 +93,32 @@ export default function HeroShowcase() {
   }
 
   return (
-    <div ref={showcaseRef} className="hero-showcase" aria-label="Agentes y trabajos destacados">
+    <div
+      ref={showcaseRef}
+      className="hero-showcase"
+      aria-label="Agentes y trabajos destacados"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="showcase-picker" role="group" aria-label="Elegí una vista">
         {previews.map(({ type, Icon }, index) => (
-          <button key={type} type="button" aria-pressed={index === selected} aria-controls="showcase-project" onClick={() => setSelected(index)}><Icon size={16} aria-hidden="true" />{type}</button>
+          <button
+            key={type}
+            type="button"
+            aria-pressed={index === selected}
+            aria-controls="showcase-project"
+            onClick={() => selectPreview(index)}
+          >
+            <Icon size={16} aria-hidden="true" />
+            {type}
+            {index === selected && activeAutoplay && (
+              <span className="showcase-progress" key={`bar-${selected}`} aria-hidden="true" />
+            )}
+          </button>
         ))}
       </div>
       <div className="showcase-mobile-bar">
-        <span className="showcase-category" aria-live={isPlaying ? "off" : "polite"}>
+        <span className="showcase-category" aria-live={activeAutoplay ? "off" : "polite"}>
           <project.Icon size={14} aria-hidden="true" />{project.type}
         </span>
         <div className="showcase-controls" role="group" aria-label="Controles de proyectos destacados">
@@ -113,30 +134,40 @@ export default function HeroShowcase() {
         </div>
       </div>
       <div id="showcase-project">
-        {"mockup" in project ? (
-          <div className="showcase-stage showcase-stage--mockup">
-            <Image className="showcase-mockup" key={project.mockup} src={project.mockup} width={1408} height={790} alt={project.mockupAlt} sizes="(min-width: 1450px) 910px, (min-width: 850px) 53vw, 93vw" priority={selected === 0} />
-          </div>
-        ) : (
-          <div className="showcase-stage">
-            <div className="showcase-desktop">
-              <DevicePreview address={project.address}>
-                <Image key={project.desktop} src={project.desktop} width={"fullPreview" in project ? project.fullPreview.width : 1320} height={"fullPreview" in project ? project.fullPreview.height : 700} data-full-preview={"fullPreview" in project || undefined} alt={project.alt} sizes="(min-width: 1450px) 910px, (min-width: 850px) 53vw, 93vw" />
-              </DevicePreview>
-            </div>
-            {"mobile" in project && (
-              <div className="showcase-phone">
-                <Image src={project.mobile} width={420} height={751} alt="Sitio de Coruja en celular" sizes="(min-width: 1250px) 167px, 19vw" />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={project.type}
+            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {"mockup" in project ? (
+              <div className="showcase-stage showcase-stage--mockup">
+                <Image className="showcase-mockup" key={project.mockup} src={project.mockup} width={1408} height={790} alt={project.mockupAlt} sizes="(min-width: 1450px) 910px, (min-width: 850px) 53vw, 93vw" priority={selected === 0} />
+              </div>
+            ) : (
+              <div className="showcase-stage">
+                <div className="showcase-desktop">
+                  <DevicePreview address={project.address}>
+                    <Image key={project.desktop} src={project.desktop} width={"fullPreview" in project ? project.fullPreview.width : 1320} height={"fullPreview" in project ? project.fullPreview.height : 700} data-full-preview={"fullPreview" in project || undefined} alt={project.alt} sizes="(min-width: 1450px) 910px, (min-width: 850px) 53vw, 93vw" />
+                  </DevicePreview>
+                </div>
+                {"mobile" in project && (
+                  <div className="showcase-phone">
+                    <Image src={project.mobile} width={420} height={751} alt="Sitio de Coruja en celular" sizes="(min-width: 1250px) 167px, 19vw" />
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
-        <div className="showcase-caption">
-          <div><strong>{project.title}</strong><p>{project.detail}</p></div>
-          {"href" in project && (
-            <a href={project.href} target={"external" in project ? "_blank" : undefined} rel={"external" in project ? "noopener noreferrer" : undefined} aria-label={`Ver proyecto ${project.title}`} onFocus={() => setIsPlaying(false)}><ArrowUpRight size={20} aria-hidden="true" /></a>
-          )}
-        </div>
+            <div className="showcase-caption">
+              <div><strong>{project.title}</strong><p>{project.detail}</p></div>
+              {"href" in project && (
+                <a href={project.href} target={"external" in project ? "_blank" : undefined} rel={"external" in project ? "noopener noreferrer" : undefined} aria-label={`Ver proyecto ${project.title}`} onFocus={() => setIsPlaying(false)}><ArrowUpRight size={20} aria-hidden="true" /></a>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );
